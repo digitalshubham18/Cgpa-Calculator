@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gradebook — CGPA &amp; SGPA Calculator</title>
+  <meta name="description" content="Calculate SGPA and CGPA on a 10-point, 4-point or custom grading scale. See the mid term and end term marks you need for a target grade, plan your CGPA, see your semester trend, and share or print your results." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23173b2f'/><text x='16' y='23' font-family='Georgia' font-size='20' text-anchor='middle' fill='%23f4efe4'>G</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <div class="brand">
+        <span class="brand-mark">G</span>
+        <div>
+          <div class="brand-name">Gradebook</div>
+          <div class="brand-sub">Marks · SGPA · CGPA</div>
+        </div>
+      </div>
+      <nav class="actions no-print">
+        <button class="btn ghost" id="btn-share" type="button">Share link</button>
+        <button class="btn ghost" id="btn-print" type="button">Print</button>
+        <button class="btn ghost danger" id="btn-reset" type="button">Reset</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Your academic ledger</p>
+        <h1>Know exactly where your <em>CGPA</em> stands — and what it takes to reach the next mark.</h1>
+        <p class="lede">Enter your CA, mid term and end term marks to see your grade and what you still need. Add semesters for your CGPA, pick your university's grading scale, and everything updates as you type. Your data stays in this browser.</p>
+      </div>
+      <aside class="scorecard" aria-live="polite">
+        <div class="score-label">Cumulative GPA</div>
+        <div class="score-value"><span id="cgpa">0.00</span><small id="cgpa-max">/ 10</small></div>
+        <div class="score-grid">
+          <div><span class="k">Credits</span><span class="v" id="total-credits">0</span></div>
+          <div><span class="k">Semesters</span><span class="v" id="total-sems">0</span></div>
+          <div><span class="k">Percentage</span><span class="v" id="percentage">—</span></div>
+        </div>
+        <div class="score-bar"><span id="score-fill"></span></div>
+      </aside>
+    </section>
+
+    <section class="panel" id="scale-panel">
+      <div class="panel-head">
+        <h2><span class="num">01</span> Grading scale</h2>
+        <div class="row-controls no-print">
+          <label class="select">
+            <span>Preset</span>
+            <select id="scale-preset">
+              <option value="in10">10-point (O, A+, A, B+…)</option>
+              <option value="in10b">10-point (AA, AB, BB…)</option>
+              <option value="us4">4.0 scale (A, A-, B+…)</option>
+              <option value="custom">Custom</option>
+            </select>
+          </label>
+          <label class="select" id="pct-wrap">
+            <span>% conversion</span>
+            <select id="pct-formula">
+              <option value="aicte">(CGPA − 0.75) × 10 · AICTE</option>
+              <option value="cbse">CGPA × 9.5 · CBSE</option>
+              <option value="x10">CGPA × 10</option>
+              <option value="none">Don't show</option>
+            </select>
+          </label>
+          <button class="btn small" id="scale-toggle" type="button" aria-expanded="false">Edit grades</button>
+        </div>
+      </div>
+      <div class="grade-chips" id="grade-chips"></div>
+      <div class="scale-editor" id="scale-editor" hidden>
+        <p class="hint">Edit the letter, grade points and minimum % of total marks for each grade. Changes switch the preset to <strong>Custom</strong>.</p>
+        <div class="scale-max">
+          <label>Maximum point value <input type="number" id="scale-max" min="1" max="100" step="0.1" /></label>
+        </div>
+        <div class="scale-key" aria-hidden="true"><span>Grade</span><span>Points</span><span>Min %</span></div>
+        <div id="scale-rows" class="scale-rows"></div>
+        <button class="btn small" id="add-grade" type="button">+ Add grade</button>
+      </div>
+    </section>
+
+    <section class="panel" id="marks">
+      <div class="panel-head">
+        <h2><span class="num">02</span> Marks planner</h2>
+        <div class="row-controls no-print">
+          <button class="btn primary" id="add-subject" type="button">+ Add subject</button>
+        </div>
+      </div>
+      <p class="hint marks-hint">Enter the marks you have and leave the rest blank. Set each maximum to what that part counts for in your subject total, and check the grade cut-offs above against your university's.</p>
+      <div id="subjects" class="semesters"></div>
+      <p class="empty" id="sub-empty" hidden>No subjects yet. Add one to plan your marks.</p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2><span class="num">03</span> Semesters</h2>
+        <div class="row-controls no-print">
+          <button class="btn small" id="add-prev" type="button" title="Enter a semester using only its SGPA and credits">+ Quick SGPA entry</button>
+          <button class="btn primary" id="add-sem" type="button">+ Add semester</button>
+        </div>
+      </div>
+      <div id="semesters" class="semesters"></div>
+      <p class="empty" id="sem-empty" hidden>No semesters yet. Add one to get started.</p>
+    </section>
+
+    <div class="two-col">
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span class="num">04</span> Trend</h2>
+          <div class="legend"><span class="lg sgpa"></span>SGPA <span class="lg cgpa"></span>CGPA</div>
+        </div>
+        <div id="chart" class="chart" role="img" aria-label="SGPA and CGPA trend by semester"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span class="num">05</span> CGPA target</h2>
+        </div>
+        <div class="planner">
+          <label>Target CGPA <input type="number" id="t-target" step="0.01" min="0" /></label>
+          <label>Remaining semesters <input type="number" id="t-sems" step="1" min="1" /></label>
+          <label>Credits per semester <input type="number" id="t-credits" step="0.5" min="1" /></label>
+        </div>
+        <div class="verdict" id="verdict"></div>
+      </section>
+    </div>
+
+    <footer class="foot">
+      <p>Gradebook calculates SGPA as Σ(credits × grade points) ÷ Σ credits, and CGPA across all semesters the same way. Courses with no grade selected are not counted. The marks planner uses your total marks only, so check separately if your university requires a minimum score in the end term. Always confirm the conversion formula and grade cut-offs with your university.</p>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <template id="tpl-sem">
+    <article class="sem">
+      <header class="sem-head">
+        <input class="sem-name" aria-label="Semester name" />
+        <div class="sem-stats">
+          <span class="pill"><span class="k">SGPA</span> <b class="sgpa">0.00</b></span>
+          <span class="pill"><span class="k">Credits</span> <b class="cr">0</b></span>
+        </div>
+        <div class="sem-tools no-print">
+          <button class="icon collapse" type="button" title="Collapse" aria-label="Collapse semester">▾</button>
+          <button class="icon remove" type="button" title="Remove semester" aria-label="Remove semester">✕</button>
+        </div>
+      </header>
+      <div class="sem-body">
+        <div class="course-head"><span>Course</span><span>Credits</span><span>Grade</span><span>Points</span><span></span></div>
+        <div class="courses"></div>
+        <button class="btn small add-course no-print" type="button">+ Add course</button>
+      </div>
+      <div class="sem-quick" hidden>
+        <label>SGPA <input type="number" class="q-sgpa" step="0.01" min="0" /></label>
+        <label>Credits <input type="number" class="q-cr" step="0.5" min="0" /></label>
+        <span class="hint">Quick entry — uses the SGPA from your marksheet.</span>
+      </div>
+    </article>
+  </template>
+
+  <template id="tpl-subject">
+    <article class="sem subject">
+      <header class="sem-head">
+        <input class="sem-name sub-name" placeholder="Subject name" maxlength="80" aria-label="Subject name" />
+        <span class="pill"><span class="k">Marks</span> <b class="sub-total"></b></span>
+        <button class="icon remove no-print" type="button" title="Remove subject" aria-label="Remove subject">✕</button>
+      </header>
+      <div class="sub-body">
+        <div class="sub-inputs">
+          <label class="mark-row target-row"><span class="mark-label">Target grade</span><select class="sub-target"></select></label>
+          <div class="mark-key" aria-hidden="true"><span>Scored</span><span>Out of</span></div>
+          <div class="mark-row" data-part="ca">
+            <span class="mark-label">CA</span>
+            <input type="number" data-got="ca" min="0" step="0.5" placeholder="—" aria-label="CA marks scored" />
+            <span class="of">/</span>
+            <input type="number" class="max" data-max="ca" min="0" step="1" aria-label="CA maximum marks" />
+          </div>
+          <div class="mark-row" data-part="mid">
+            <span class="mark-label">Mid term</span>
+            <input type="number" data-got="mid" min="0" step="0.5" placeholder="—" aria-label="Mid term marks scored" />
+            <span class="of">/</span>
+            <input type="number" class="max" data-max="mid" min="0" step="1" aria-label="Mid term maximum marks" />
+          </div>
+          <div class="mark-row" data-part="camid">
+            <span class="mark-label">CA + Mid term</span>
+            <input type="number" data-got="camid" min="0" step="0.5" placeholder="—" aria-label="CA + Mid term marks scored" />
+            <span class="of">/</span>
+            <span class="max sub-camid-max"></span>
+          </div>
+          <div class="mark-row" data-part="end">
+            <span class="mark-label">End term</span>
+            <input type="number" data-got="end" min="0" step="0.5" placeholder="—" aria-label="End term marks scored" />
+            <span class="of">/</span>
+            <input type="number" class="max" data-max="end" min="0" step="1" aria-label="End term maximum marks" />
+          </div>
+          <label class="combine no-print"><input type="checkbox" class="sub-combined" /> I only know my CA + Mid term total</label>
+        </div>
+        <div class="sub-result" aria-live="polite"></div>
+        <div class="sub-tables"></div>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
